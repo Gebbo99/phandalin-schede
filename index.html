@@ -71,6 +71,12 @@ input.testo { width:100%; padding:6px 8px; border:1px solid var(--line); border-
 /* ---------- vista "scheda immagine" ---------- */
 .banco { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:0 0 8px; }
 .banco .bt { padding:4px 11px; }
+.roster { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin:0 0 8px;
+  padding:6px 10px; border:1px solid var(--line); border-radius:8px; background:#fff;
+  font-size:13px; color:#3a4650; }
+.roster:empty { display:none; }
+.roster .roster-voce { white-space:nowrap; }
+.roster .roster-sep { color:#9aa4ad; }
 .zoom-liv { font-size:12px; color:var(--muted); min-width:42px; text-align:center; font-variant-numeric:tabular-nums; }
 .banco2 { display:flex; align-items:flex-end; gap:8px; flex-wrap:wrap; margin:10px 0 0; }
 .foglio-wrap { overflow:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--line);
@@ -207,6 +213,7 @@ body.fs-attiva { overflow:hidden; }
 </header>
 <main id="contenuto">
   <div id="vista-scheda">
+    <div id="roster" class="roster"></div>
     <div class="banco">
       <button type="button" class="bt" data-zoom="-1" title="Riduci">&minus;</button>
       <button type="button" class="bt" data-zoom="1" title="Ingrandisci">+</button>
@@ -1276,6 +1283,19 @@ function carAttuali() {
   return c;
 }
 function nomeAttuale() { return stato.nome || corrente.nome; }
+/* Etichette dei personaggi: nome scelto + nome reale del giocatore tra parentesi. */
+function nomePgDi(pg) {
+  const d = cache[pg.id];
+  return ((d && d.nome) ? String(d.nome) : pg.nome).trim();
+}
+function giocatoreDi(pg) {
+  const d = cache[pg.id];
+  return (d && d.nomeGiocatore) ? String(d.nomeGiocatore).trim() : '';
+}
+function etichettaPg(pg) {
+  const g = giocatoreDi(pg);
+  return g ? (nomePgDi(pg) + ' (' + g + ')') : nomePgDi(pg);
+}
 /* Numero massimo di slot per livello: pu\u00f2 essere aggiornato dal Master al level up. */
 function slotMaxAttuali() {
   const s = stato.slotMax;
@@ -2122,20 +2142,32 @@ function seleziona(idx) {
   const base = baseRecord(corrente);
   stato = unisci(base, cache[corrente.id] || null);
   dpCarica(); dpDisegna();
-  render();
+  render(); renderRoster();
+}
+
+/* Barra sopra la scheda con gli altri personaggi (nome scelto + nome del giocatore). */
+function renderRoster() {
+  const host = document.getElementById('roster');
+  if (!host) return;
+  host.innerHTML = PG.filter(function (pg) { return pg !== corrente; })
+    .map(function (pg) { return '<span class="roster-voce">' + esc(etichettaPg(pg)) + '</span>'; })
+    .join('<span class="roster-sep">\u00b7</span>');
 }
 
 /* Aggiorna il nome mostrato nell'elenco a tendina (segue le modifiche al nome). */
 function aggiornaVoceElenco() {
   const idx = PG.indexOf(corrente);
-  if (idx >= 0 && selPg.options[idx]) selPg.options[idx].text = nomeAttuale();
+  if (idx < 0 || !selPg.options[idx]) return;
+  const g = giocatoreDi(corrente);
+  const n = nomeAttuale().trim();
+  selPg.options[idx].text = g ? (n + ' (' + g + ')') : n;
 }
 function aggiornaElencoTutto() {
   PG.forEach(function (pg, i) {
     if (!selPg.options[i]) return;
-    const d = cache[pg.id];
-    selPg.options[i].text = (d && d.nome) ? d.nome : pg.nome;
+    selPg.options[i].text = etichettaPg(pg);
   });
+  renderRoster();
 }
 
 async function carica() {
@@ -2198,7 +2230,7 @@ function avviaRealtime() {
 PG.forEach(function (pg, i) {
   pg.pfBase = [12, 11, 9, 8, 12][i];
 });
-selPg.innerHTML = PG.map(function (pg, i) { return '<option value="' + i + '">' + esc(pg.nome) + '</option>'; }).join('');
+selPg.innerHTML = PG.map(function (pg, i) { return '<option value="' + i + '">' + esc(etichettaPg(pg)) + '</option>'; }).join('');
 selPg.addEventListener('change', function () { seleziona(Number(selPg.value)); });
 window.addEventListener('beforeunload', function () { if (pronto) pubblica(); });
 
