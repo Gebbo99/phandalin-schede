@@ -531,6 +531,113 @@ const OGGETTI = [
   { nome: 'Stivali Molleggiati', tipo: 'Oggetto meraviglioso',
     effetto: { equip: 'stivali', vel: '9 metri', testo: 'Velocit\u00e0 9 metri; salti tripli.' } }
 ];
+/* ===================== Equipaggiamento comune =====================
+   Oggetti non magici (armi, armature, equipaggiamento d\u2019avventura) che i
+   personaggi possono trovare o acquistare. Non hanno effetti meccanici
+   automatici: servono solo ad alimentare la ricerca dei suggerimenti.   */
+const EQUIPAGGIAMENTO_COMUNE = [
+  /* Armi semplici da mischia */
+  { nome: 'Randello', tipo: 'Arma semplice' },
+  { nome: 'Pugnale', tipo: 'Arma semplice' },
+  { nome: 'Daga', tipo: 'Arma semplice' },
+  { nome: 'Mazza', tipo: 'Arma semplice' },
+  { nome: 'Martello leggero', tipo: 'Arma semplice' },
+  { nome: 'Lancia', tipo: 'Arma semplice' },
+  { nome: 'Bastone ferrato', tipo: 'Arma semplice' },
+  { nome: 'Ascia', tipo: 'Arma semplice' },
+  { nome: 'Giavellotto', tipo: 'Arma semplice' },
+  /* Armi semplici a distanza */
+  { nome: 'Arco corto', tipo: 'Arma semplice a distanza' },
+  { nome: 'Frombola', tipo: 'Arma semplice a distanza' },
+  { nome: 'Dardo', tipo: 'Arma semplice a distanza' },
+  /* Armi da guerra da mischia */
+  { nome: 'Spada corta', tipo: 'Arma da guerra' },
+  { nome: 'Spada lunga', tipo: 'Arma da guerra' },
+  { nome: 'Spada larga', tipo: 'Arma da guerra' },
+  { nome: 'Spadone', tipo: 'Arma da guerra' },
+  { nome: 'Scimitarra', tipo: 'Arma da guerra' },
+  { nome: 'Stocco', tipo: 'Arma da guerra' },
+  { nome: 'Ascia da battaglia', tipo: 'Arma da guerra' },
+  { nome: 'Ascia bipenne', tipo: 'Arma da guerra' },
+  { nome: 'Mazzafrusto', tipo: 'Arma da guerra' },
+  { nome: 'Mazzapicchi', tipo: 'Arma da guerra' },
+  { nome: 'Martello da guerra', tipo: 'Arma da guerra' },
+  { nome: 'Lancia da cavaliere', tipo: 'Arma da guerra' },
+  { nome: 'Alabarda', tipo: 'Arma da guerra' },
+  { nome: 'Picca', tipo: 'Arma da guerra' },
+  { nome: 'Tridente', tipo: 'Arma da guerra' },
+  { nome: 'Frusta', tipo: 'Arma da guerra' },
+  /* Armi da guerra a distanza */
+  { nome: 'Arco lungo', tipo: 'Arma da guerra a distanza' },
+  { nome: 'Balestra leggera', tipo: 'Arma da guerra a distanza' },
+  { nome: 'Balestra pesante', tipo: 'Arma da guerra a distanza' },
+  { nome: 'Cerbottana', tipo: 'Arma da guerra a distanza' },
+  { nome: 'Rete', tipo: 'Arma da guerra a distanza' },
+  /* Munizioni */
+  { nome: 'Frecce', tipo: 'Munizioni' },
+  { nome: 'Dardi da balestra', tipo: 'Munizioni' },
+  { nome: 'Proiettili da frombola', tipo: 'Munizioni' },
+  { nome: 'Aghi da cerbottana', tipo: 'Munizioni' },
+  /* Armature e scudi */
+  { nome: 'Armatura imbottita', tipo: 'Armatura leggera' },
+  { nome: 'Armatura di cuoio', tipo: 'Armatura leggera' },
+  { nome: 'Cuoio borchiato', tipo: 'Armatura leggera' },
+  { nome: 'Giaco di maglia', tipo: 'Armatura media' },
+  { nome: 'Corazza di scaglie', tipo: 'Armatura media' },
+  { nome: 'Corazza di piastre', tipo: 'Armatura media' },
+  { nome: 'Mezza armatura', tipo: 'Armatura pesante' },
+  { nome: 'Cotta di maglia', tipo: 'Armatura pesante' },
+  { nome: 'Scudo', tipo: 'Scudo' },
+  /* Equipaggiamento d\u2019avventura */
+  { nome: 'Zaino', tipo: 'Equipaggiamento' },
+  { nome: 'Borsa', tipo: 'Equipaggiamento' },
+  { nome: 'Otre', tipo: 'Equipaggiamento' },
+  { nome: 'Corda di canapa (15 m)', tipo: 'Equipaggiamento' },
+  { nome: 'Corda di seta (15 m)', tipo: 'Equipaggiamento' },
+  { nome: 'Acciarino e pietra focaia', tipo: 'Equipaggiamento' },
+  { nome: 'Torcia', tipo: 'Equipaggiamento' },
+  { nome: 'Lanterna schermabile', tipo: 'Equipaggiamento' },
+  { nome: 'Lanterna', tipo: 'Equipaggiamento' },
+  { nome: 'Razioni giornaliere', tipo: 'Equipaggiamento' },
+  { nome: 'Piede di porco', tipo: 'Equipaggiamento' },
+  { nome: 'Martello', tipo: 'Equipaggiamento' },
+  { nome: 'Chiodi da rocciatore', tipo: 'Equipaggiamento' },
+  { nome: 'Candela', tipo: 'Equipaggiamento' },
+  { nome: 'Ampolla d\u2019olio', tipo: 'Equipaggiamento' },
+  { nome: 'Giaciglio', tipo: 'Equipaggiamento' },
+  { nome: 'Coperta', tipo: 'Equipaggiamento' },
+  { nome: 'Gavetta', tipo: 'Equipaggiamento' },
+  { nome: 'Kit da avventuriero', tipo: 'Equipaggiamento' },
+  { nome: 'Kit da esploratore', tipo: 'Equipaggiamento' },
+  { nome: 'Vaso di ferro', tipo: 'Equipaggiamento' },
+  { nome: 'Badile', tipo: 'Equipaggiamento' },
+  { nome: 'Binocolo', tipo: 'Equipaggiamento' },
+  { nome: 'Bilancia da mercante', tipo: 'Equipaggiamento' },
+  { nome: 'Campanella', tipo: 'Equipaggiamento' },
+  { nome: 'Specchio d\u2019acciaio', tipo: 'Equipaggiamento' },
+  { nome: 'Cote', tipo: 'Equipaggiamento' },
+  { nome: 'Abiti comuni', tipo: 'Equipaggiamento' },
+  { nome: 'Abiti da viaggio', tipo: 'Equipaggiamento' },
+  { nome: 'Abiti pregiati', tipo: 'Equipaggiamento' },
+  { nome: 'Boccetta d\u2019inchiostro', tipo: 'Equipaggiamento' },
+  { nome: 'Pennino', tipo: 'Equipaggiamento' },
+  { nome: 'Pergamena', tipo: 'Equipaggiamento' },
+  { nome: 'Tomo di storia', tipo: 'Equipaggiamento' },
+  { nome: 'Libro di preghiere', tipo: 'Equipaggiamento' },
+  { nome: 'Mazzo di carte da gioco', tipo: 'Equipaggiamento' },
+  { nome: 'Anello con sigillo', tipo: 'Equipaggiamento' },
+  { nome: 'Simbolo sacro', tipo: 'Focus' },
+  { nome: 'Borsa per componenti', tipo: 'Focus' },
+  { nome: 'Libro degli incantesimi', tipo: 'Focus' },
+  { nome: 'Arnesi da scasso', tipo: 'Strumenti' },
+  { nome: 'Arnesi da ladro', tipo: 'Strumenti' },
+  { nome: 'Strumenti da costruttore', tipo: 'Strumenti' },
+  { nome: 'Strumenti da falegname', tipo: 'Strumenti' },
+  { nome: 'Strumenti da fabbro', tipo: 'Strumenti' },
+  { nome: 'Strumenti da conciatore', tipo: 'Strumenti' }
+];
+/* Catalogo completo per la ricerca: oggetti magici + equipaggiamento comune. */
+const CATALOGO = OGGETTI.concat(EQUIPAGGIAMENTO_COMUNE);
 const SFONDI = [
     'data:image/webp;base64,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' +
@@ -1107,7 +1214,7 @@ function impostaStato(testo, cls) {
 /* --- oggetti equipaggiati e relativi bonus --- */
 function oggettoRegole(nome) {
   const n = String(nome || '').trim().toLowerCase();
-  return OGGETTI.filter(function (o) { return o.nome.toLowerCase() === n; })[0] || null;
+  return CATALOGO.filter(function (o) { return o.nome.toLowerCase() === n; })[0] || null;
 }
 function effettoDi(nome) {
   const o = oggettoRegole(nome);
@@ -1415,9 +1522,12 @@ function renderExtra() {
     h += '<button class="bt" style="padding:2px 8px" data-inv-rim="' + i + '">&times;</button></li>';
   });
   h += '</ul>';
-  h += '<div class="riga-bt" style="margin-top:8px"><input class="testo" id="nuovo-ogg" placeholder="Scrivi il nome di un oggetto" style="flex:1;min-width:180px">';
+  h += '<div class="riga-bt" style="margin-top:8px"><input class="testo" id="nuovo-ogg" list="catalogo-oggetti" placeholder="Cerca o scegli un oggetto" style="flex:1;min-width:180px">';
   h += '<button class="bt" data-az="agg-ogg">Aggiungi</button></div>';
-  h += '<p class="nota-piccola">Si possono aggiungere solo gli oggetti previsti dalle regole; equipaggia un oggetto per applicarne i bonus alla scheda.</p>';
+  h += '<datalist id="catalogo-oggetti">' + CATALOGO.map(function (o) {
+    return '<option value="' + esc(o.nome) + '">' + (o.tipo ? esc(o.tipo) : '') + '</option>';
+  }).join('') + '</datalist>';
+  h += '<p class="nota-piccola">Scegli un oggetto dall\u2019elenco (equipaggiamento comune e oggetti magici del modulo) oppure scrivine il nome; equipaggia un oggetto magico per applicarne i bonus alla scheda.</p>';
   if (pg.notaEquip) h += '<p class="nota-piccola">' + esc(pg.notaEquip) + '</p>';
   h += '</div>';
 
