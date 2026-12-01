@@ -77,6 +77,20 @@ input.testo { width:100%; padding:6px 8px; border:1px solid var(--line); border-
 .roster:empty { display:none; }
 .roster .roster-voce { white-space:nowrap; }
 .roster .roster-sep { color:#9aa4ad; }
+/* ---------- ordine dei turni pubblicato dal Master ---------- */
+.turni-comb { margin:0 0 8px; padding:6px 10px; border:1px solid var(--line); border-radius:8px;
+  background:#fff; font-size:13px; color:#3a4650; }
+.turni-comb[hidden] { display:none; }
+.turni-comb .tc-testa { display:flex; align-items:baseline; gap:8px; margin:0 0 5px; }
+.turni-comb .tc-testa strong { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--accent); }
+.turni-comb .tc-testa span { font-size:12px; color:var(--muted); }
+.turni-comb ol { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:4px 8px; }
+.turni-comb li { display:flex; align-items:center; gap:4px; padding:2px 9px; border:1px solid var(--line);
+  border-radius:12px; white-space:nowrap; }
+.turni-comb li.attivo { border-color:var(--accent); background:#eaf3f8; color:#1f4d63; font-weight:600; }
+.turni-comb .tc-num { font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.turni-comb li.attivo .tc-num { color:#1f4d63; }
+.turni-comb .tc-ora { font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:var(--accent); }
 .zoom-liv { font-size:12px; color:var(--muted); min-width:42px; text-align:center; font-variant-numeric:tabular-nums; }
 .banco2 { display:flex; align-items:flex-end; gap:8px; flex-wrap:wrap; margin:10px 0 0; }
 .foglio-wrap { overflow:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--line);
@@ -214,6 +228,7 @@ body.fs-attiva { overflow:hidden; }
 <main id="contenuto">
   <div id="vista-scheda">
     <div id="roster" class="roster"></div>
+    <div id="turni-combattimento" class="turni-comb" hidden></div>
     <div class="banco">
       <button type="button" class="bt" data-zoom="-1" title="Riduci">&minus;</button>
       <button type="button" class="bt" data-zoom="1" title="Ingrandisci">+</button>
@@ -2142,7 +2157,7 @@ function seleziona(idx) {
   const base = baseRecord(corrente);
   stato = unisci(base, cache[corrente.id] || null);
   dpCarica(); dpDisegna();
-  render(); renderRoster();
+  render(); renderRoster(); renderTurniCombattimento();
 }
 
 /* Barra sopra la scheda con gli altri personaggi (nome scelto + nome del giocatore). */
@@ -2152,6 +2167,30 @@ function renderRoster() {
   host.innerHTML = PG.filter(function (pg) { return pg !== corrente; })
     .map(function (pg) { return '<span class="roster-voce">' + esc(etichettaPg(pg)) + '</span>'; })
     .join('<span class="roster-sep">\u00b7</span>');
+}
+
+/* Ordine dei turni pubblicato dal Master: per i PG nome scelto + nome del giocatore,
+   per i nemici soltanto il nome (nessun punto ferita né descrizione). */
+function renderTurniCombattimento() {
+  const host = document.getElementById('turni-combattimento');
+  if (!host) return;
+  const rec = cache['combattimento'];
+  const ordine = rec && Array.isArray(rec.ordine) ? rec.ordine : null;
+  if (!ordine || !ordine.length) { host.hidden = true; host.innerHTML = ''; return; }
+  const turno = Number(rec.turno);
+  let h = '<div class="tc-testa"><strong>Ordine dei turni</strong>';
+  if (Number(rec.round) > 0) h += '<span>Round ' + esc(rec.round) + '</span>';
+  h += '</div><ol>';
+  ordine.forEach(function (v, i) {
+    const pg = (v.pgIdx != null && PG[v.pgIdx]) ? PG[v.pgIdx] : null;
+    const etichetta = pg ? etichettaPg(pg) : String(v.nome || '');
+    h += '<li' + (i === turno ? ' class="attivo"' : '') + '><span class="tc-num">' + (i + 1) + '.</span>' + esc(etichetta);
+    if (i === turno) h += ' <span class="tc-ora">ora</span>';
+    h += '</li>';
+  });
+  h += '</ol>';
+  host.innerHTML = h;
+  host.hidden = false;
 }
 
 /* Aggiorna il nome mostrato nell'elenco a tendina (segue le modifiche al nome). */
@@ -2208,6 +2247,11 @@ function avviaRealtime() {
       const row = payload.new;
       if (!row || !row.id || !row.dati) return;
       if (row.dati.client === CLIENT_ID) return;      // eco del proprio salvataggio
+      if (row.id === 'combattimento') {               // ordine dei turni pubblicato dal Master
+        cache[row.id] = row.dati;
+        renderTurniCombattimento();
+        return;
+      }
       registraAutorita(row.id, row.dati);
       const attivo = document.activeElement;
       const scrittura = attivo && (attivo.tagName === 'INPUT' || attivo.tagName === 'TEXTAREA' || attivo.tagName === 'SELECT');
