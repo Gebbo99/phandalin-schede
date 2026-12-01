@@ -91,6 +91,7 @@ input.testo { width:100%; padding:6px 8px; border:1px solid var(--line); border-
 .turni-comb .tc-num { font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums; }
 .turni-comb li.attivo .tc-num { color:#1f4d63; }
 .turni-comb .tc-ora { font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:var(--accent); }
+.turni-comb .tc-vuoto { margin:0; color:var(--muted); font-size:13px; }
 .zoom-liv { font-size:12px; color:var(--muted); min-width:42px; text-align:center; font-variant-numeric:tabular-nums; }
 .banco2 { display:flex; align-items:flex-end; gap:8px; flex-wrap:wrap; margin:10px 0 0; }
 .foglio-wrap { overflow:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--line);
@@ -213,6 +214,7 @@ body.fs-attiva { overflow:hidden; }
   </div>
   <div class="tabbar">
     <button type="button" class="tab attiva" data-tab="scheda">Scheda</button>
+    <button type="button" class="tab" data-tab="combattimento">Combattimento</button>
     <button type="button" class="tab" data-tab="extra">Extra</button>
   </div>
   <div id="barra-livello" hidden>
@@ -228,7 +230,6 @@ body.fs-attiva { overflow:hidden; }
 <main id="contenuto">
   <div id="vista-scheda">
     <div id="roster" class="roster"></div>
-    <div id="turni-combattimento" class="turni-comb" hidden></div>
     <div class="banco">
       <button type="button" class="bt" data-zoom="-1" title="Riduci">&minus;</button>
       <button type="button" class="bt" data-zoom="1" title="Ingrandisci">+</button>
@@ -250,6 +251,9 @@ body.fs-attiva { overflow:hidden; }
       <p class="nota-piccola" style="margin:0 0 8px">Tira 1d20 e somma il bonus di attacco dell&rsquo;arma (modificatore di caratteristica + competenza, gi&agrave; compreso).</p>
       <div class="riga-bt" id="colpire-lista"></div>
     </div>
+  </div>
+  <div id="vista-combattimento" class="nascosto">
+    <div id="turni-combattimento" class="turni-comb"></div>
   </div>
   <div id="vista-extra" class="nascosto"></div>
 </main>
@@ -660,6 +664,75 @@ const EQUIPAGGIAMENTO_COMUNE = [
 ];
 /* Catalogo completo per la ricerca: oggetti magici + equipaggiamento comune. */
 const CATALOGO = OGGETTI.concat(EQUIPAGGIAMENTO_COMUNE);
+
+/* Statistiche 5e delle armi comuni non magiche: dado dei danni, tipo di danno,
+   armi di finezza (Destrezza a scelta) e armi a distanza (Destrezza). */
+const ARMI_COMUNI = {
+  'Randello': { dado: '1d4', tipo: 'contundenti' },
+  'Pugnale': { dado: '1d4', tipo: 'perforanti', finesse: true, lancio: true },
+  'Daga': { dado: '1d4', tipo: 'perforanti', finesse: true, lancio: true },
+  'Mazza': { dado: '1d6', tipo: 'contundenti' },
+  'Martello leggero': { dado: '1d4', tipo: 'contundenti', lancio: true },
+  'Lancia': { dado: '1d6', tipo: 'perforanti', lancio: true },
+  'Bastone ferrato': { dado: '1d6', tipo: 'contundenti' },
+  'Ascia': { dado: '1d6', tipo: 'taglienti', lancio: true },
+  'Giavellotto': { dado: '1d6', tipo: 'perforanti', lancio: true },
+  'Arco corto': { dado: '1d6', tipo: 'perforanti', distanza: true },
+  'Frombola': { dado: '1d4', tipo: 'contundenti', distanza: true },
+  'Dardo': { dado: '1d4', tipo: 'perforanti', distanza: true },
+  'Spada corta': { dado: '1d6', tipo: 'perforanti', finesse: true },
+  'Spada lunga': { dado: '1d8', tipo: 'taglienti' },
+  'Spada larga': { dado: '1d8', tipo: 'taglienti' },
+  'Spadone': { dado: '2d6', tipo: 'taglienti' },
+  'Scimitarra': { dado: '1d6', tipo: 'taglienti', finesse: true },
+  'Stocco': { dado: '1d8', tipo: 'perforanti', finesse: true },
+  'Ascia da battaglia': { dado: '1d8', tipo: 'taglienti' },
+  'Ascia bipenne': { dado: '1d12', tipo: 'taglienti' },
+  'Mazzafrusto': { dado: '1d8', tipo: 'contundenti' },
+  'Mazzapicchi': { dado: '1d8', tipo: 'perforanti' },
+  'Martello da guerra': { dado: '1d8', tipo: 'contundenti' },
+  'Lancia da cavaliere': { dado: '1d12', tipo: 'perforanti' },
+  'Alabarda': { dado: '1d10', tipo: 'taglienti' },
+  'Picca': { dado: '1d10', tipo: 'perforanti' },
+  'Tridente': { dado: '1d6', tipo: 'perforanti', lancio: true },
+  'Frusta': { dado: '1d4', tipo: 'taglienti', finesse: true },
+  'Arco lungo': { dado: '1d8', tipo: 'perforanti', distanza: true },
+  'Balestra leggera': { dado: '1d8', tipo: 'perforanti', distanza: true },
+  'Balestra pesante': { dado: '1d10', tipo: 'perforanti', distanza: true },
+  'Cerbottana': { dado: '1', tipo: 'perforanti', distanza: true }
+};
+/* Armatura del corpo (esclude gli scudi): tipo e CA base secondo 5e. */
+const ARMATURE_COMUNI = {
+  'Armatura imbottita': { tipo: 'leggera', ca: 11 },
+  'Armatura di cuoio': { tipo: 'leggera', ca: 11 },
+  'Cuoio borchiato': { tipo: 'leggera', ca: 12 },
+  'Giaco di maglia': { tipo: 'media', ca: 13 },
+  'Corazza di scaglie': { tipo: 'media', ca: 14 },
+  'Corazza di piastre': { tipo: 'media', ca: 14 },
+  'Mezza armatura': { tipo: 'pesante', ca: 15 },
+  'Cotta di maglia': { tipo: 'pesante', ca: 16 }
+};
+/* Effetti meccanici dell'equipaggiamento comune (armi, armature, scudi), derivati
+   dal nome: cos\u00ec le armi e le armature comuni sono equipaggiabili come gli
+   oggetti magici. Gli oggetti magici hanno gi\u00e0 il proprio 'effetto' esplicito. */
+function effettoComune(nome) {
+  const arma = ARMI_COMUNI[nome];
+  if (arma) {
+    return {
+      equip: 'arma',
+      arma: { nome: nome, dado: arma.dado + (arma.tipo ? ' ' + arma.tipo : ''),
+        finesse: !!arma.finesse, distanza: !!arma.distanza },
+      testo: 'Arma ' + (arma.distanza ? 'a distanza' : 'da mischia') + (arma.finesse ? ', di finezza' : '') + '.'
+    };
+  }
+  const arm = ARMATURE_COMUNI[nome];
+  if (arm) {
+    return { equip: 'armatura', armatura: { tipo: arm.tipo, ca: arm.ca },
+      testo: 'Armatura ' + arm.tipo + ': CA base ' + arm.ca + '.' };
+  }
+  if (nome === 'Scudo') return { equip: 'scudo', scudo: 2, testo: '+2 alla CA.' };
+  return null;
+}
 const SFONDI = [
     'data:image/webp;base64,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' +
@@ -1170,6 +1243,7 @@ const elStato = document.getElementById('stato-sync');
 const elCont = document.getElementById('contenuto');
 const elScheda = document.getElementById('vista-scheda');
 const elExtra = document.getElementById('vista-extra');
+const elCombattimento = document.getElementById('vista-combattimento');
 const elFoglio = document.getElementById('foglio');
 const elFoglioWrap = document.getElementById('foglio-wrap');
 const elZoomLiv = document.getElementById('zoom-liv');
@@ -1240,7 +1314,8 @@ function oggettoRegole(nome) {
 }
 function effettoDi(nome) {
   const o = oggettoRegole(nome);
-  return o ? o.effetto : null;
+  if (!o) return null;
+  return o.effetto || effettoComune(o.nome);
 }
 function equipaggiati() {
   return (stato.inventario || []).filter(function (o) { return o.equipaggiato && effettoDi(o.nome); });
@@ -1254,14 +1329,20 @@ function bonusSaves() {
 function bonusArmaGenerica() {
   return equipaggiati().reduce(function (s, o) { return s + (Number(effettoDi(o.nome).magico) || 0); }, 0);
 }
+/* Attacco calcolato con le statistiche del personaggio che impugna l'arma:
+   armi a distanza usano Destrezza, le armi di finezza la migliore tra Forza e
+   Destrezza, le altre Forza. Il bonus di competenza a 1\u00b0 livello \u00e8 +2. */
 function attaccoDaArma(o) {
   const e = effettoDi(o.nome);
   if (!e || !e.arma) return null;
-  const m = mod(carAttuali().FOR);
-  const mag = Number(e.arma.magico) || 0;
-  let danno = e.arma.dado + ' ' + segno(m + mag);
-  if (e.arma.extra) danno += ' + ' + e.arma.extra.dado + ' ' + e.arma.extra.tipo;
-  return { nome: o.nome, colpire: segno(m + 2 + mag), danno: danno, nota: e.arma.nota || '' };
+  const arma = e.arma;
+  const car = carAttuali();
+  const mFor = mod(car.FOR), mDes = mod(car.DES);
+  const m = arma.distanza ? mDes : (arma.finesse ? Math.max(mFor, mDes) : mFor);
+  const mag = Number(arma.magico) || 0;
+  let danno = (arma.dado || '1d4') + ' ' + segno(m + mag);
+  if (arma.extra) danno += ' + ' + arma.extra.dado + ' ' + arma.extra.tipo;
+  return { nome: o.nome, colpire: segno(m + 2 + mag), danno: danno, nota: arma.nota || '' };
 }
 function bumpColpire(s, n) {
   const t = String(s).trim();
@@ -1274,15 +1355,51 @@ function bumpDanno(s, n) {
   });
 }
 
+/* --- armatura e CA secondo le regole 5e --- */
+/* Armatura del corpo equipaggiata (esclude gli scudi e gli oggetti magici con
+   bonus fisso alla CA). Restituisce { tipo, ca } oppure null. */
+function armaturaIndossata() {
+  const o = (stato.inventario || []).filter(function (x) {
+    if (!x.equipaggiato) return false;
+    const e = effettoDi(x.nome);
+    return e && e.armatura;
+  })[0];
+  return o ? effettoDi(o.nome).armatura : null;
+}
+function scudoIndossato() {
+  return (stato.inventario || []).some(function (x) {
+    if (!x.equipaggiato) return false;
+    const e = effettoDi(x.nome);
+    return e && e.scudo;
+  });
+}
+/* Quanta Destrezza conta nell'armatura: intera (leggera), al massimo +2 (media),
+   nulla (pesante). */
+function desArmatura(tipo) {
+  const d = mod(carAttuali().DES);
+  if (tipo === 'pesante') return 0;
+  if (tipo === 'media') return Math.min(d, 2);
+  return d;
+}
+
 /* --- valori derivati --- */
-function caAttuale() { return (stato.ca != null ? Number(stato.ca) : corrente.ca) + bonusCa(); }
+/* CA: con un'armatura equipaggiata la base viene ricalcolata (armatura + Destrezza);
+   senza armatura resta il valore della scheda, modificabile dal giocatore. Aggiunge
+   gli scudi e i bonus fissi degli oggetti magici equipaggiati. */
+function caAttuale() {
+  const arm = armaturaIndossata();
+  const base = arm ? (arm.ca + desArmatura(arm.tipo)) : (stato.ca != null ? Number(stato.ca) : corrente.ca);
+  return base + bonusCa() + (scudoIndossato() ? 2 : 0);
+}
 function livelloAttuale() { return Number(stato.livello) || 1; }
 function pfMaxAttuale() { return Number(stato.pfMax) || corrente.pfBase; }
 function pfAttuali() { return Math.max(0, Math.min(pfMaxAttuale(), Number(stato.pf) || 0)); }
 function attacchiAttuali() {
   const base = (stato.attacchi && stato.attacchi.length) ? stato.attacchi : corrente.attacchi;
-  const lista = base.concat(equipaggiati().map(function (o) { return attaccoDaArma(o); })
-    .filter(function (a) { return a; }));
+  const nomiBase = base.map(function (a) { return String(a.nome).trim().toLowerCase(); });
+  const extra = equipaggiati().map(function (o) { return attaccoDaArma(o); })
+    .filter(function (a) { return a && nomiBase.indexOf(String(a.nome).trim().toLowerCase()) < 0; });
+  const lista = base.concat(extra);
   const mag = bonusArmaGenerica();
   if (!mag) return lista;
   return lista.map(function (a) {
@@ -1347,7 +1464,9 @@ function renderScheda() {
   h += campoFisso('pe', Number(stato.pe) || 0, 'c-pe');
   h += campoFisso('liv', livelloAttuale() + '\u00b0', 'c-liv', LIVELLO_BOX[PG.indexOf(corrente)]);
   h += pallini('isp', 3);
-  h += campo('ca', 'type="number" inputmode="numeric" data-campo="ca" value="' + caAttuale() + '"', 'c-ca');
+  h += campo('ca', 'type="number" inputmode="numeric" data-campo="ca"'
+    + (armaturaIndossata() ? ' readonly title="CA calcolata dall\'armatura equipaggiata"' : '')
+    + ' value="' + caAttuale() + '"', 'c-ca');
   h += campo('pfMax', 'type="number" inputmode="numeric" data-campo="pfMax" value="' + pfMaxAttuale() + '"', 'c-pfmax');
   h += pulsAdj('pfMen', 'pf', -1, 'Togli 1 punto ferita');
   h += campo('pf', 'type="number" inputmode="numeric" data-campo="pf" value="' + pfAttuali() + '"', 'c-pf');
@@ -1541,10 +1660,20 @@ function renderExtra() {
   h += '</div>';
 
   /* --- Equipaggiamento --- */
-  h += '<div class="card"><h2>Equipaggiamento</h2><ul class="lista" id="lista-inv">';
+  h += '<div class="card"><h2>Equipaggiamento</h2>';
+  const armEq = armaturaIndossata();
+  if (armEq || scudoIndossato()) {
+    let ca = 'CA ' + caAttuale() + ' = ';
+    ca += armEq ? ('armatura base ' + armEq.ca + ' ' + segno(desArmatura(armEq.tipo)) + ' DES')
+      : ('base ' + (stato.ca != null ? Number(stato.ca) : corrente.ca));
+    if (scudoIndossato()) ca += ' + 2 scudo';
+    if (bonusCa()) ca += ' ' + segno(bonusCa()) + ' altri bonus';
+    h += '<p class="nota-piccola" style="margin:0 0 8px">' + esc(ca) + '.</p>';
+  }
+  h += '<ul class="lista" id="lista-inv">';
   stato.inventario.forEach(function (o, i) {
     const reg = oggettoRegole(o.nome);
-    const eff = reg ? reg.effetto : null;
+    const eff = effettoDi(o.nome);
     h += '<li><input class="testo" data-extra-val="inv.' + i + '" data-inv-nome="' + i + '" value="' + esc(o.nome) + '">';
     if (reg) {
       h += '<span class="badge">' + esc(reg.tipo) + '</span>';
@@ -1562,7 +1691,7 @@ function renderExtra() {
   h += '<datalist id="catalogo-oggetti">' + CATALOGO.map(function (o) {
     return '<option value="' + esc(o.nome) + '">' + (o.tipo ? esc(o.tipo) : '') + '</option>';
   }).join('') + '</datalist>';
-  h += '<p class="nota-piccola">Scegli un oggetto dall\u2019elenco (equipaggiamento comune e oggetti magici del modulo) oppure scrivine il nome; equipaggia un oggetto magico per applicarne i bonus alla scheda.</p>';
+  h += '<p class="nota-piccola">Scegli un oggetto dall\u2019elenco (equipaggiamento comune e oggetti magici del modulo) oppure scrivine il nome. Equipaggia armi, armature, scudi o oggetti magici per applicarne gli effetti: le armi compaiono tra gli attacchi con i tiri calcolati sulle tue caratteristiche, l\u2019armatura ricalcola la CA e gli altri oggetti danno i bonus descritti.</p>';
   if (pg.notaEquip) h += '<p class="nota-piccola">' + esc(pg.notaEquip) + '</p>';
   h += '</div>';
 
@@ -1991,6 +2120,7 @@ document.addEventListener('click', function (e) {
     if (q !== 'scheda') cambiaSchermoIntero(false);
     document.querySelectorAll('.tab').forEach(function (b) { b.classList.toggle('attiva', b === tab); });
     elScheda.classList.toggle('nascosto', q !== 'scheda');
+    elCombattimento.classList.toggle('nascosto', q !== 'combattimento');
     elExtra.classList.toggle('nascosto', q !== 'extra');
     return;
   }
@@ -2100,7 +2230,11 @@ elCont.addEventListener('input', function (e) {
   const c = t.getAttribute('data-campo');
   if (c === 'nome') { stato.nome = t.value; aggiornaVoceElenco(); inviaRitardato(); return; }
   if (c === 'nomeGiocatore') { stato.nomeGiocatore = t.value; inviaRitardato(); return; }
-  if (c === 'ca') { stato.ca = Math.max(0, Math.round(Number(t.value) || 0) - bonusCa()); inviaRitardato(); return; }
+  if (c === 'ca') {
+    if (armaturaIndossata()) { aggiornaCampi(); return; }   // CA calcolata dall'armatura
+    stato.ca = Math.max(0, Math.round(Number(t.value) || 0) - (bonusCa() + (scudoIndossato() ? 2 : 0)));
+    inviaRitardato(); return;
+  }
   if (c === 'pfMax') { stato.pfMax = Math.max(1, Math.round(Number(t.value) || 1)); inviaRitardato(); return; }
   if (c === 'pf') { stato.pf = Math.max(0, Math.min(pfMaxAttuale(), Math.round(Number(t.value) || 0))); inviaRitardato(); return; }
   if (c === 'pfTemp') { stato.pfTemp = Math.max(0, Math.round(Number(t.value) || 0)); inviaRitardato(); return; }
@@ -2170,13 +2304,17 @@ function renderRoster() {
 }
 
 /* Ordine dei turni pubblicato dal Master: per i PG nome scelto + nome del giocatore,
-   per i nemici soltanto il nome (nessun punto ferita né descrizione). */
+   per i nemici soltanto il nome (nessun punto ferita né descrizione). Il riquadro \u00e8
+   sempre presente nella scheda "Combattimento"; se non c'\u00e8 uno scontro lo segnala. */
 function renderTurniCombattimento() {
   const host = document.getElementById('turni-combattimento');
   if (!host) return;
   const rec = cache['combattimento'];
   const ordine = rec && Array.isArray(rec.ordine) ? rec.ordine : null;
-  if (!ordine || !ordine.length) { host.hidden = true; host.innerHTML = ''; return; }
+  if (!ordine || !ordine.length) {
+    host.innerHTML = '<p class="tc-vuoto">Nessun combattimento in corso. Il Master avvier\u00e0 l\u2019ordine dei turni.</p>';
+    return;
+  }
   const turno = Number(rec.turno);
   let h = '<div class="tc-testa"><strong>Ordine dei turni</strong>';
   if (Number(rec.round) > 0) h += '<span>Round ' + esc(rec.round) + '</span>';
@@ -2190,7 +2328,6 @@ function renderTurniCombattimento() {
   });
   h += '</ol>';
   host.innerHTML = h;
-  host.hidden = false;
 }
 
 /* Aggiorna il nome mostrato nell'elenco a tendina (segue le modifiche al nome). */
